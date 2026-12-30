@@ -584,7 +584,7 @@ static void ts_urb_complete(struct urb *urb)
 		if (dir == USB_DIR_IN && rd_size)
 			wake_up_interruptible(&ep->erb.wq); /* ep-in waitqueue RB --> HOST*/
 	}
-	wake_up_interruptible(&ci_dev->isoc_urbs_wq); /* urb waitqueue */
+	wake_up(&ci_dev->isoc_urbs_wq); /* urb waitqueue - has interruptible and uninterruptible waiters */
 
 #if DEBUG_TS_IO
 	pr_info("%s(%s) : start frame: %d, running URBs: %d\n",

@@ -462,8 +462,11 @@ static int CI_WriteExchange(struct wintv_ci_dev *wintvci, u8 CI_CMD,
 
 	if (ci_dev->isoc_urbs_running)
 		if (wait_event_interruptible(ci_dev->isoc_urbs_wq,
-			!ci_dev->isoc_urbs_running) < 0)
-			return CI_ERR_60_TIMEOUT;
+			!ci_dev->isoc_urbs_running) < 0) {
+			/* nothing sent yet - keep the cam-state, but release the lock */
+			rc = CI_ERR_60_TIMEOUT;
+			goto unlock;
+		}
 
 	if (ci_dev->isoc_urbs_running)
 		pr_info(">>> isoc_urbs_running[%02X] %d", CI_CMD_S, ci_dev->isoc_urbs_running);
@@ -480,10 +483,14 @@ static int CI_WriteExchange(struct wintv_ci_dev *wintvci, u8 CI_CMD,
 	}
 
 
+	/*
+	 * The command is already sent, so a signal must not abort the exchange
+	 * here: the pending reply would be taken for the one of the next command.
+	 */
 	if (ci_dev->isoc_urbs_running)
-		if (wait_event_interruptible(ci_dev->isoc_urbs_wq,
-			!ci_dev->isoc_urbs_running) < 0)
-			return CI_ERR_60_TIMEOUT;
+		wait_event_timeout(ci_dev->isoc_urbs_wq,
+			!ci_dev->isoc_urbs_running,
+			msecs_to_jiffies(USB_CMD_TIMEOUT));
 
 	if (ci_dev->isoc_urbs_running)
 		pr_info("<<< isoc_urbs_running[%02X] %d", CI_CMD_R, ci_dev->isoc_urbs_running);
@@ -513,7 +520,7 @@ done:
 		cam_state_set(wintvci, USBCI_STATE_NON);
 
 	wintvci->last_exchange = jiffies;
-
+unlock:
 	mutex_unlock(&wintvci->usb_mutex);
 	return rc;
 }
