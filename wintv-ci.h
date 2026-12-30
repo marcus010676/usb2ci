@@ -39,6 +39,10 @@
 
 #include <linux/dvb/ca.h> /* CI_CA_LINK,... */
 
+#ifndef fallthrough /* kernel < 5.4 */
+#define fallthrough do {} while (0) /* fallthrough */
+#endif
+
 /*
  * --- C O R E  ---
  */
@@ -124,7 +128,7 @@ struct ca_cmd_sndhd {
 	unsigned char slot;
 	unsigned char xFF;
 	unsigned char len;
-	unsigned char data;
+	unsigned char data[]; /* up to CA_CTRL_MAXPKT_DATA bytes */
 } __attribute__ ((packed));
 
 struct ca_cmd_rcvhd {
@@ -132,7 +136,7 @@ struct ca_cmd_rcvhd {
 	unsigned char flag;
 	unsigned char reply;
 	unsigned char len;
-	unsigned char data;
+	unsigned char data[]; /* up to CA_CTRL_MAXPKT_DATA bytes */
 } __attribute__ ((packed));
 
 struct bulk_info { /* SEND */

@@ -56,12 +56,12 @@ module_param(force_version, int, 0644);
 MODULE_PARM_DESC(force_vendor, " Force hardware vendor (0: Auto, 1: Hauppauge 2: SmartDTV+TerraTec, default:0).");
 MODULE_PARM_DESC(force_version, " Force firmware version (0: Auto, 1..4: Version, default:0).");
 
-static const struct ezusb_fx_type ezusb_fx = { /* AN21.., FX */
+static const struct ezusb_fx_type ezusb_fx __maybe_unused = { /* AN21.., FX */
 	.cpucs_reg = 0x7F92,
 	.internal_ram_size = 0x1B40
 };
 
-static const struct ezusb_fx_type ezusb_fx2 = { /* FX2  */
+static const struct ezusb_fx_type ezusb_fx2 __maybe_unused = { /* FX2  */
 	.cpucs_reg = 0xE600,
 	.internal_ram_size = 0x2000
 };
@@ -301,7 +301,7 @@ static int CI_send_CMD(struct wintv_ci_dev *wintvci, u8 CI_CMD_S,
 		frag_len = min(rem_size, CA_CTRL_MAXPKT_DATA);
 		rem_size -= frag_len;
 
-		memcpy(&bulk->pkt.hdr->data, msg_ptr, frag_len);
+		memcpy(bulk->pkt.hdr->data, msg_ptr, frag_len);
 		msg_ptr += frag_len;
 
 		if ((data_len > CA_CTRL_MAXPKT_DATA) || (debug & SHOW_CMD_INF))
@@ -377,7 +377,7 @@ static int CI_read_CMD_REPLY(struct wintv_ci_dev *wintvci, u8 CI_CMD_R,
 		frag_len = min(data_len, CA_CTRL_MAXPKT_DATA);
 		rem_size -= frag_len;
 
-		memcpy(msg_ptr, &intr->pkt.hdr->data, frag_len);
+		memcpy(msg_ptr, intr->pkt.hdr->data, frag_len);
 		msg_ptr += frag_len;
 
 		if ((msg_len > CA_CTRL_MAXPKT_DATA) || (debug & SHOW_CMD_INF))
@@ -638,25 +638,25 @@ int cam_state_monitor(struct wintv_ci_dev *wintvci)
 		if (rc)
 			break;
 		ci_reset(wintvci);
-                // fallthrough
+		fallthrough;
 	case USBCI_STATE_CIS:
 		rc = CI_40_GetCIS(wintvci);
 		if (rc)
 			break;
-                // fallthrough
+		fallthrough;
 	case USBCI_STATE_COR:
 		rc = CI_70_WriteCOR(wintvci,
 					wintvci->slot.config_base,
 					wintvci->slot.config_option);
 		if (rc)
 			break;
-                // fallthrough
+		fallthrough;
 	case USBCI_STATE_LNK:
 		link_size = CA_LINK_LAYER_SIZE;
 		rc = CI_60_Negotiate(wintvci, link_size);
 		if (rc)
 			break;
-                // fallthrough
+		fallthrough;
 	case USBCI_STATE_RDY:
 		if (jiffies - wintvci->last_exchange >= HZ)
 			rc = CI_50_GetStatus(wintvci, &status);

@@ -176,8 +176,8 @@ static int ca_thread(void *data)
 		cam_state_monitor(ca_dev->wintvci);
 	}
 	ca_dev->ca_task.running = 0;
-	do_exit(0);
 
+	/* returning ends the kthread - many kernels >= 5.17 don't export do_exit() */
 	return 0;
 }
 
